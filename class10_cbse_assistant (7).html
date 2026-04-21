@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Class 10 AI Tutor — CBSE Smart Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;0,9..144,700;1,9..144,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ══════════════════════════════════════
+   DESIGN SYSTEM — Edtech Warmth meets Precision
+   Palette: Warm cream + deep indigo + saffron gold + mint
+   ══════════════════════════════════════ */
+:root {
+  --bg:          #0e0f1a;
+  --bg2:         #13152a;
+  --surface:     #1a1d35;
+  --surface2:    #202440;
+  --surface3:    #272c4d;
+  --border:      rgba(255,255,255,0.08);
+  --border2:     rgba(255,255,255,0.14);
+
+  --indigo:      #6366f1;
+  --indigo-glow: rgba(99,102,241,0.22);
+  --saffron:     #f59e0b;
+  --saffron-dim: rgba(245,158,11,0.15);
+  --mint:        #10d9a4;
+  --mint-dim:    rgba(16,217,164,0.12);
+  --rose:        #f472b6;
+  --sky:         #38bdf8;
+
+  --text:        #eef0fb;
+  --text-muted:  #7880a4;
+  --text-dim:    #a8b0d0;
+
+  --radius-lg:   24px;
+  --radius-md:   16px;
+  --radius-sm:   10px;
+  --shadow:      0 32px 80px rgba(0,0,0,0.65);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+
+body {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* ── Animated mesh background ── */
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 0;
+  background:
+    radial-gradient(ellipse 55% 45% at 15% 5%,  rgba(99,102,241,0.14) 0%, transparent 65%),
+    radial-gradient(ellipse 45% 55% at 85% 90%, rgba(245,158,11,0.08) 0%, transparent 55%),
+    radial-gradient(ellipse 35% 40% at 70% 15%, rgba(16,217,164,0.07) 0%, transparent 50%),
+    radial-gradient(ellipse 40% 35% at 30% 85%, rgba(244,114,182,0.06) 0%, transparent 50%);
+  animation: meshFloat 16s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+@keyframes meshFloat {
+  0%   { opacity: .8; transform: scale(1) rotate(0deg); }
+  100% { opacity: 1; transform: scale(1.06) rotate(1deg); }
+}
+
+/* ── Grid layout ── */
+.app {
+  position: relative; z-index: 1;
+  display: grid;
+  grid-template-columns: 270px 1fr;
+  height: 100vh;
+}
+
+/* ══════════════════════════════════
+   SIDEBAR
+══════════════════════════════════ */
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  overflow: hidden;
+  position: relative;
+}
+
+/* Decorative vertical gradient bar */
+.sidebar::after {
+  content: '';
+  position: absolute; top: 0; right: 0; width: 1px; bottom: 0;
+  background: linear-gradient(to bottom,
+    transparent 0%, var(--indigo) 30%, var(--saffron) 60%, var(--mint) 85%, transparent 100%);
+  opacity: 0.35;
+}
+
+/* Logo */
+.brand {
+  padding: 26px 22px 22px;
+  border-bottom: 1px solid var(--border);
+}
+.brand-badge {
+  display: inline-flex; align-items: center; gap: 10px;
+  margin-bottom: 10px;
+}
+.brand-icon {
+  width: 44px; height: 44px; border-radius: 14px;
+  background: linear-gradient(135deg, var(--indigo), #818cf8);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+  box-shadow: 0 0 24px var(--indigo-glow);
+}
+.brand-name {
+  font-family: 'Fraunces', serif;
+  font-size: 20px; font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.4px;
+  line-height: 1;
+}
+.brand-name span { color: var(--saffron); }
+.brand-tagline { font-size: 11px; color: var(--text-muted); letter-spacing: 0.4px; }
+
+/* Live status */
+.live-status {
+  display: flex; align-items: center; gap: 7px;
+  margin-top: 12px;
+  background: var(--mint-dim);
+  border: 1px solid rgba(16,217,164,0.2);
+  border-radius: 100px;
+  padding: 5px 11px;
+  width: fit-content;
+  font-size: 11px; font-weight: 600; color: var(--mint);
+  transition: all 0.4s;
+  letter-spacing: 0.3px;
+}
+.live-status.offline { background: rgba(239,68,68,0.1); border-color: rgba(239,68,68,0.2); color: #f87171; }
+.live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--mint); animation: livePulse 2s ease-in-out infinite; }
+.live-status.offline .live-dot { background: #f87171; animation: none; }
+@keyframes livePulse { 0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(16,217,164,.4);}50%{opacity:.6;box-shadow:0 0 0 5px rgba(16,217,164,0);} }
+
+/* Subjects */
+.sidebar-scroll { flex: 1; overflow-y: auto; padding: 0 0 12px; }
+.sidebar-scroll::-webkit-scrollbar { width: 3px; }
+.sidebar-scroll::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+.section-head {
+  padding: 18px 22px 8px;
+  font-size: 9.5px; font-weight: 700; letter-spacing: 1.8px;
+  text-transform: uppercase; color: var(--text-muted);
+}
+
+.subject-item {
+  display: flex; align-items: center; gap: 11px;
+  padding: 9px 22px;
+  cursor: pointer;
+  font-size: 13px; color: var(--text-dim);
+  transition: all 0.2s;
+  border-left: 3px solid transparent;
+  position: relative;
+}
+.subject-item:hover { color: var(--text); background: rgba(255,255,255,0.03); }
+.subject-item.active {
+  color: var(--text); background: rgba(99,102,241,0.1);
+  border-left-color: var(--indigo);
+}
+.subj-icon {
+  width: 28px; height: 28px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; flex-shrink: 0;
+}
+.subj-name { font-weight: 500; }
+.subj-badge {
+  margin-left: auto;
+  background: var(--surface2);
+  border-radius: 100px; padding: 2px 8px;
+  font-size: 10px; color: var(--text-muted);
+  font-weight: 600;
+}
+
+/* Quick prompts */
+.quick-area { padding: 4px 16px 8px; }
+.q-label { font-size: 9.5px; font-weight: 700; letter-spacing: 1.8px; text-transform: uppercase; color: var(--text-muted); padding: 14px 6px 8px; }
+.q-chip {
+  display: block;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  font-size: 12px; color: var(--text-dim);
+  cursor: pointer;
+  margin-bottom: 6px;
+  transition: all 0.2s;
+  line-height: 1.4;
+}
+.q-chip:hover { border-color: rgba(99,102,241,0.4); color: var(--text); background: rgba(99,102,241,0.06); transform: translateX(2px); }
+
+/* Sidebar footer */
+.sidebar-foot {
+  padding: 14px 22px;
+  border-top: 1px solid var(--border);
+  font-size: 11px; color: var(--text-muted);
+  display: flex; align-items: center; gap: 6px;
+}
+.sidebar-foot strong { color: var(--indigo); }
+
+/* ══════════════════════════════════
+   MAIN PANEL
+══════════════════════════════════ */
+.main-panel {
+  display: flex; flex-direction: column; height: 100vh;
+  overflow: hidden;
+}
+
+/* Top bar */
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 18px 32px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(14,15,26,0.85);
+  backdrop-filter: blur(24px);
+  flex-shrink: 0;
+}
+.topbar-left { display: flex; flex-direction: column; gap: 3px; }
+.topbar-title {
+  font-family: 'Fraunces', serif;
+  font-size: 22px; font-weight: 700; letter-spacing: -0.5px;
+  color: var(--text);
+}
+.topbar-title em { font-style: italic; color: var(--saffron); }
+.topbar-sub { font-size: 12px; color: var(--text-muted); }
+.topbar-right { display: flex; gap: 8px; }
+.tb-btn {
+  height: 34px; padding: 0 14px;
+  border: 1px solid var(--border2);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text-dim);
+  font-family: inherit; font-size: 12px; font-weight: 500;
+  cursor: pointer; transition: all 0.2s;
+  display: flex; align-items: center; gap: 6px;
+}
+.tb-btn:hover { border-color: var(--indigo); color: var(--text); background: rgba(99,102,241,0.1); }
+
+/* Subject pill row */
+.subject-pills {
+  display: flex; gap: 8px;
+  padding: 12px 32px;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto; flex-shrink: 0;
+}
+.subject-pills::-webkit-scrollbar { height: 0; }
+.pill {
+  display: flex; align-items: center; gap: 6px;
+  padding: 6px 14px;
+  border-radius: 100px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 12px; font-weight: 500;
+  cursor: pointer; white-space: nowrap;
+  transition: all 0.2s; color: var(--text-dim);
+  flex-shrink: 0;
+}
+.pill:hover { border-color: var(--border2); color: var(--text); }
+.pill.active {
+  border-color: transparent; color: #fff;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.4);
+}
+.pill.math.active { background: linear-gradient(135deg, #6366f1, #818cf8); }
+.pill.sci.active  { background: linear-gradient(135deg, #10d9a4, #06b6d4); }
+.pill.sst.active  { background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #1a1a2e; }
+.pill.eng.active  { background: linear-gradient(135deg, #f472b6, #e879f9); }
+.pill.hin.active  { background: linear-gradient(135deg, #ef4444, #f97316); }
+.pill.all.active  { background: linear-gradient(135deg, #6366f1, #f59e0b 100%); }
+
+/* ══════════ MESSAGES ══════════ */
+.messages {
+  flex: 1; overflow-y: auto;
+  padding: 28px 32px;
+  display: flex; flex-direction: column; gap: 22px;
+  scroll-behavior: smooth;
+}
+.messages::-webkit-scrollbar { width: 4px; }
+.messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+/* Welcome */
+.welcome-state {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 18px; text-align: center;
+  flex: 1; padding: 32px 20px;
+  animation: fadeUp .7s ease both;
+}
+@keyframes fadeUp { from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)} }
+
+.w-orb {
+  position: relative; width: 90px; height: 90px;
+}
+.w-orb-inner {
+  width: 90px; height: 90px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--indigo), #818cf8, var(--saffron));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 36px;
+  animation: orbSpin 8s linear infinite;
+  box-shadow: 0 0 0 12px rgba(99,102,241,0.08), 0 0 0 24px rgba(99,102,241,0.04), 0 0 40px rgba(99,102,241,0.3);
+}
+@keyframes orbSpin {
+  0%   { box-shadow: 0 0 0 10px rgba(99,102,241,0.10), 0 0 0 22px rgba(245,158,11,0.05); }
+  50%  { box-shadow: 0 0 0 18px rgba(99,102,241,0.06), 0 0 0 36px rgba(245,158,11,0.02); }
+  100% { box-shadow: 0 0 0 10px rgba(99,102,241,0.10), 0 0 0 22px rgba(245,158,11,0.05); }
+}
+
+.w-title {
+  font-family: 'Fraunces', serif;
+  font-size: 28px; font-weight: 700; letter-spacing: -0.6px;
+}
+.w-title span { color: var(--saffron); }
+.w-sub { font-size: 14px; color: var(--text-dim); max-width: 430px; line-height: 1.7; }
+
+.suggestion-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 10px; width: 100%; max-width: 680px; margin-top: 6px;
+}
+.sug-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  cursor: pointer; text-align: left;
+  transition: all 0.25s;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.sug-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 32px rgba(0,0,0,0.35);
+}
+.sug-card:nth-child(1):hover { border-color: rgba(99,102,241,0.5); background: rgba(99,102,241,0.07); }
+.sug-card:nth-child(2):hover { border-color: rgba(16,217,164,0.5); background: rgba(16,217,164,0.07); }
+.sug-card:nth-child(3):hover { border-color: rgba(245,158,11,0.5); background: rgba(245,158,11,0.07); }
+.sug-card:nth-child(4):hover { border-color: rgba(244,114,182,0.5); background: rgba(244,114,182,0.07); }
+.sug-card:nth-child(5):hover { border-color: rgba(56,189,248,0.5); background: rgba(56,189,248,0.07); }
+.sug-card:nth-child(6):hover { border-color: rgba(239,68,68,0.5); background: rgba(239,68,68,0.07); }
+.sug-card:active { transform: translateY(-1px); }
+.sug-emoji { font-size: 20px; }
+.sug-q { font-size: 12.5px; color: var(--text-dim); line-height: 1.5; font-weight: 400; }
+.sug-subj { font-size: 10.5px; color: var(--text-muted); font-weight: 600; letter-spacing: 0.3px; }
+
+/* Message rows */
+.msg-row {
+  display: flex; gap: 12px; align-items: flex-start;
+  animation: msgSlide .32s cubic-bezier(.22,.68,0,1.2) both;
+  max-width: 800px;
+}
+@keyframes msgSlide { from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)} }
+.msg-row.user { flex-direction: row-reverse; align-self: flex-end; }
+
+.avatar {
+  width: 32px; height: 32px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; flex-shrink: 0; margin-top: 4px;
+}
+.msg-row.ai .avatar {
+  background: linear-gradient(135deg, var(--indigo), #818cf8);
+  box-shadow: 0 2px 8px var(--indigo-glow);
+}
+.msg-row.user .avatar {
+  background: var(--surface2); border: 1px solid var(--border2);
+}
+
+.msg-body { display: flex; flex-direction: column; gap: 5px; }
+.msg-meta { font-size: 10.5px; color: var(--text-muted); padding: 0 4px; display: flex; gap: 8px; align-items: center; }
+.msg-row.user .msg-meta { flex-direction: row-reverse; }
+
+.bubble {
+  padding: 13px 17px;
+  border-radius: 18px;
+  font-size: 13.5px; line-height: 1.75;
+  word-break: break-word;
+  max-width: 580px;
+}
+.msg-row.ai  .bubble {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px 18px 18px 18px;
+  color: var(--text);
+}
+.msg-row.user .bubble {
+  background: linear-gradient(135deg, var(--indigo) 0%, #818cf8 100%);
+  border-radius: 18px 4px 18px 18px;
+  color: #fff;
+  box-shadow: 0 4px 18px rgba(99,102,241,.35);
+}
+
+/* Markdown in bubbles */
+.bubble strong { font-weight: 600; }
+.bubble em { font-style: italic; color: var(--saffron); }
+.bubble ul, .bubble ol { padding-left: 18px; margin: 6px 0; }
+.bubble li { margin: 3px 0; }
+.bubble p + p { margin-top: 8px; }
+.bubble .eq {
+  display: block; margin: 8px 0; padding: 8px 14px;
+  background: rgba(99,102,241,0.1); border-left: 3px solid var(--indigo);
+  border-radius: 0 8px 8px 0; font-family: monospace; font-size: 13px;
+  color: var(--sky); overflow-x: auto;
+}
+.bubble .step-num {
+  display: inline-block; width: 20px; height: 20px;
+  background: var(--saffron); color: #1a1a2e;
+  border-radius: 50%; font-size: 11px; font-weight: 700;
+  text-align: center; line-height: 20px; margin-right: 6px; flex-shrink: 0;
+}
+
+/* Typing */
+.typing-bubble {
+  padding: 14px 18px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 4px 18px 18px 18px;
+  display: flex; gap: 5px; align-items: center;
+  width: fit-content;
+}
+.td { width: 7px; height: 7px; border-radius: 50%; background: var(--text-muted); }
+.td:nth-child(1) { animation: tdBounce 1.1s ease-in-out infinite; }
+.td:nth-child(2) { animation: tdBounce 1.1s ease-in-out .15s infinite; }
+.td:nth-child(3) { animation: tdBounce 1.1s ease-in-out .30s infinite; }
+@keyframes tdBounce { 0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-6px);opacity:1} }
+
+/* Error state */
+.err-card {
+  background: rgba(239,68,68,0.06);
+  border: 1px solid rgba(239,68,68,0.18);
+  border-radius: 14px; padding: 16px 18px;
+  font-size: 13px; color: #fca5a5;
+  display: flex; gap: 10px; align-items: flex-start;
+}
+.err-card .err-icon { font-size: 16px; flex-shrink: 0; padding-top: 2px; }
+.err-body { display: flex; flex-direction: column; gap: 6px; }
+.err-title { font-weight: 600; font-size: 13.5px; color: #f87171; }
+.err-list { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+.err-row { display: flex; gap: 7px; align-items: flex-start; font-size: 12px; color: #d1d5db; }
+.err-check { color: var(--mint); font-size: 11px; padding-top: 1px; flex-shrink: 0; }
+
+/* ══════════ INPUT AREA ══════════ */
+.input-zone {
+  padding: 18px 32px 26px;
+  background: rgba(10,11,20,0.9);
+  backdrop-filter: blur(28px);
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.input-shell {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 20px;
+  display: flex; align-items: flex-end;
+  transition: border-color .2s, box-shadow .2s;
+  overflow: hidden;
+  position: relative;
+}
+.input-shell:focus-within {
+  border-color: rgba(99,102,241,.55);
+  box-shadow: 0 0 0 4px rgba(99,102,241,.09);
+}
+#userInput {
+  flex: 1; background: transparent; border: none; outline: none;
+  padding: 15px 18px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 13.5px; color: var(--text);
+  resize: none; min-height: 52px; max-height: 150px;
+  line-height: 1.65;
+}
+#userInput::placeholder { color: var(--text-muted); }
+#userInput::-webkit-scrollbar { width: 4px; }
+#userInput::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+.send-wrap { padding: 6px 7px 6px 0; }
+.send-btn {
+  width: 42px; height: 42px; border-radius: 13px;
+  background: linear-gradient(135deg, var(--indigo), #818cf8);
+  border: none; cursor: pointer; color: #fff;
+  font-size: 17px; display: flex; align-items: center; justify-content: center;
+  transition: all .2s;
+  box-shadow: 0 2px 14px rgba(99,102,241,.4);
+  flex-shrink: 0;
+}
+.send-btn:hover { transform: scale(1.07); box-shadow: 0 4px 20px rgba(99,102,241,.55); }
+.send-btn:active { transform: scale(.97); }
+.send-btn:disabled { opacity: .4; pointer-events: none; }
+
+.input-meta {
+  margin-top: 9px;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.hint { font-size: 11px; color: var(--text-muted); display: flex; gap: 5px; align-items: center; }
+.k { background: var(--surface2); border: 1px solid var(--border2); border-radius: 5px; padding: 2px 6px; font-size: 10px; color: var(--text-dim); font-family: monospace; }
+.char { font-size: 11px; color: var(--text-muted); }
+
+/* ══════════════════════════════════════
+   SCORE CARD — shows after each AI msg
+══════════════════════════════════════ */
+.msg-actions {
+  display: flex; gap: 6px; padding: 0 4px;
+  margin-top: 2px;
+}
+.msg-action-btn {
+  height: 24px; padding: 0 10px;
+  background: transparent; border: 1px solid var(--border);
+  border-radius: 100px; font-size: 11px; color: var(--text-muted);
+  cursor: pointer; transition: all .2s; font-family: inherit;
+  display: flex; align-items: center; gap: 4px;
+}
+.msg-action-btn:hover { border-color: var(--border2); color: var(--text-dim); background: var(--surface2); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ═══════ SIDEBAR ═══════ -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-badge">
+        <div class="brand-icon">🎓</div>
+        <div>
+          <div class="brand-name">Class <span>10</span> AI</div>
+        </div>
+      </div>
+      <div class="brand-tagline">CBSE Smart Tutor — Powered by GPT-4o</div>
+      <div class="live-status" id="liveStatus">
+        <div class="live-dot" id="liveDot"></div>
+        <span id="liveText">Agent Online</span>
+      </div>
+    </div>
+
+    <div class="sidebar-scroll">
+      <div class="section-head">Subjects</div>
+
+      <div class="subject-item active" onclick="filterSubject('all')">
+        <div class="subj-icon" style="background:rgba(99,102,241,0.15)">📚</div>
+        <span class="subj-name">All Subjects</span>
+        <span class="subj-badge">5</span>
+      </div>
+      <div class="subject-item" onclick="filterSubject('math')">
+        <div class="subj-icon" style="background:rgba(99,102,241,0.12)">🔢</div>
+        <span class="subj-name">Mathematics</span>
+      </div>
+      <div class="subject-item" onclick="filterSubject('science')">
+        <div class="subj-icon" style="background:rgba(16,217,164,0.12)">⚗️</div>
+        <span class="subj-name">Science</span>
+      </div>
+      <div class="subject-item" onclick="filterSubject('sst')">
+        <div class="subj-icon" style="background:rgba(245,158,11,0.12)">🌍</div>
+        <span class="subj-name">Social Science</span>
+      </div>
+      <div class="subject-item" onclick="filterSubject('english')">
+        <div class="subj-icon" style="background:rgba(244,114,182,0.12)">📖</div>
+        <span class="subj-name">English</span>
+      </div>
+      <div class="subject-item" onclick="filterSubject('hindi')">
+        <div class="subj-icon" style="background:rgba(239,68,68,0.12)">🖊️</div>
+        <span class="subj-name">Hindi</span>
+      </div>
+
+      <div class="quick-area">
+        <div class="q-label">Try asking</div>
+        <div class="q-chip" onclick="ask('What is the difference between speed and velocity?')">⚡ Speed vs Velocity</div>
+        <div class="q-chip" onclick="ask('Explain Pythagoras theorem with example')">📐 Pythagoras Theorem</div>
+        <div class="q-chip" onclick="ask('What are the causes of the First World War?')">🌍 World War I causes</div>
+        <div class="q-chip" onclick="ask('Explain photosynthesis equation')">🌱 Photosynthesis</div>
+        <div class="q-chip" onclick="ask('What is the formula for compound interest?')">💰 Compound Interest</div>
+        <div class="q-chip" onclick="ask('Explain Ohm\\'s Law with formula')">🔌 Ohm\\'s Law</div>
+      </div>
+    </div>
+
+    <div class="sidebar-foot">
+      ⚡ Powered by <strong>n8n</strong> + <strong>GPT-4o mini</strong>
+    </div>
+  </aside>
+
+  <!-- ═══════ MAIN PANEL ═══════ -->
+  <div class="main-panel">
+
+    <!-- Top bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="topbar-title">Your CBSE <em>Smart Tutor</em></div>
+        <div class="topbar-sub">Instant answers from your Class 10 syllabus — Maths · Science · SST · English · Hindi</div>
+      </div>
+      <div class="topbar-right">
+        <button class="tb-btn" onclick="clearChat()">🗑 Clear</button>
+        <button class="tb-btn" onclick="newSession()">🔄 New Session</button>
+      </div>
+    </header>
+
+    <!-- Subject pill row -->
+    <div class="subject-pills">
+      <div class="pill all active" onclick="setPill(this)">📚 All</div>
+      <div class="pill math"       onclick="setPill(this); ask('What topics are in Class 10 Maths?')">🔢 Maths</div>
+      <div class="pill sci"        onclick="setPill(this); ask('What topics are in Class 10 Science?')">⚗️ Science</div>
+      <div class="pill sst"        onclick="setPill(this); ask('What topics are in Class 10 Social Science?')">🌍 SST</div>
+      <div class="pill eng"        onclick="setPill(this); ask('What topics are in Class 10 English?')">📖 English</div>
+      <div class="pill hin"        onclick="setPill(this); ask('What topics are in Class 10 Hindi?')">🖊️ Hindi</div>
+    </div>
+
+    <!-- Messages -->
+    <div class="messages" id="messages">
+      <div class="welcome-state" id="welcomeState">
+        <div class="w-orb"><div class="w-orb-inner">🎓</div></div>
+        <div class="w-title">Ask Your <span>CBSE Tutor</span></div>
+        <div class="w-sub">I cover the complete Class 10 CBSE syllabus — just ask me any question and I'll explain it in a student-friendly way.</div>
+        <div class="suggestion-grid">
+          <div class="sug-card" onclick="ask('What is photosynthesis and write its equation?')">
+            <div class="sug-emoji">🌱</div>
+            <div class="sug-subj">Science</div>
+            <div class="sug-q">What is photosynthesis?</div>
+          </div>
+          <div class="sug-card" onclick="ask('Explain the Pythagoras theorem with a solved example.')">
+            <div class="sug-emoji">📐</div>
+            <div class="sug-subj">Maths</div>
+            <div class="sug-q">Pythagoras theorem with example</div>
+          </div>
+          <div class="sug-card" onclick="ask('What were the causes of the French Revolution?')">
+            <div class="sug-emoji">🏛️</div>
+            <div class="sug-subj">Social Science</div>
+            <div class="sug-q">Causes of French Revolution</div>
+          </div>
+          <div class="sug-card" onclick="ask('Explain the water cycle step by step.')">
+            <div class="sug-emoji">💧</div>
+            <div class="sug-subj">Science</div>
+            <div class="sug-q">The water cycle explained</div>
+          </div>
+          <div class="sug-card" onclick="ask('What is compound interest? Give the formula and an example.')">
+            <div class="sug-emoji">📊</div>
+            <div class="sug-subj">Maths</div>
+            <div class="sug-q">Compound interest formula</div>
+          </div>
+          <div class="sug-card" onclick="ask('Explain nationalism in India — the Non-Cooperation movement.')">
+            <div class="sug-emoji">🇮🇳</div>
+            <div class="sug-subj">SST — History</div>
+            <div class="sug-q">Non-Cooperation Movement</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Input -->
+    <div class="input-zone">
+      <div class="input-shell">
+        <textarea
+          id="userInput"
+          placeholder="Ask any Class 10 CBSE question… (e.g. 'Explain Newton's second law of motion')"
+          rows="1"
+          onkeydown="onKey(event)"
+          oninput="onInput(this)"
+        ></textarea>
+        <div class="send-wrap">
+          <button class="send-btn" id="sendBtn" onclick="submit()" title="Send">➤</button>
+        </div>
+      </div>
+      <div class="input-meta">
+        <div class="hint">Press <span class="k">Enter</span> to send · <span class="k">Shift+Enter</span> for newline</div>
+        <div class="char" id="charCount">0 / 500</div>
+      </div>
+    </div>
+
+  </div><!-- /main-panel -->
+</div><!-- /app -->
+
+<script>
+/* ──────────────────────────────────────────
+   CONFIG
+────────────────────────────────────────── */
+const WEBHOOK = 'https://compacta.app.n8n.cloud/webhook/6ef5b2b0-f74b-4a47-bb97-65e245ee5a87';
+let sessionId = 'cbse-' + Math.random().toString(36).slice(2,10);
+let busy = false;
+
+/* ──────────────────────────────────────────
+   UTILS
+────────────────────────────────────────── */
+const $ = id => document.getElementById(id);
+const now = () => new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+
+function scrollBottom() {
+  const m = $('messages');
+  requestAnimationFrame(() => m.scrollTo({top: m.scrollHeight, behavior:'smooth'}));
+}
+
+function hideWelcome() {
+  const w = $('welcomeState');
+  if (w) w.remove();
+}
+
+function onInput(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 150) + 'px';
+  $('charCount').textContent = el.value.length + ' / 500';
+}
+
+function onKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); }
+}
+
+function setPill(el) {
+  document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function filterSubject(subj) {
+  document.querySelectorAll('.subject-item').forEach(s => s.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+}
+
+/* ──────────────────────────────────────────
+   RENDER HELPERS
+────────────────────────────────────────── */
+function formatText(raw) {
+  // Escape HTML
+  let t = raw
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  // Bold
+  t = t.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+  // Italic
+  t = t.replace(/\*(.*?)\*/g, '<em>$1</em>');
+  // Equations / code blocks
+  t = t.replace(/`([^`]+)`/g, '<code style="background:rgba(99,102,241,.15);border-radius:4px;padding:1px 5px;font-size:12.5px;color:#a5b4fc;">$1</code>');
+  // Block equations (\\[...\\])
+  t = t.replace(/\\\[(.+?)\\\]/gs, '<span class="eq">$1</span>');
+  // Line breaks
+  t = t.replace(/\n/g, '<br>');
+  return t;
+}
+
+function appendMsg(role, text) {
+  hideWelcome();
+  const wrap = $('messages');
+  const isUser = role === 'user';
+
+  const row = document.createElement('div');
+  row.className = `msg-row ${isUser ? 'user' : 'ai'}`;
+
+  const formatted = isUser
+    ? text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>')
+    : formatText(text);
+
+  row.innerHTML = `
+    <div class="avatar">${isUser ? '🧑‍🎓' : '🤖'}</div>
+    <div class="msg-body">
+      <div class="msg-meta">
+        <span style="font-weight:600;color:var(--text-dim)">${isUser ? 'You' : 'AI Tutor'}</span>
+        <span>${now()}</span>
+      </div>
+      <div class="bubble">${formatted}</div>
+      ${!isUser ? `<div class="msg-actions">
+        <button class="msg-action-btn" onclick="copyMsg(this)">📋 Copy</button>
+        <button class="msg-action-btn" onclick="ask('Can you explain this in simpler terms?')">🔄 Simplify</button>
+        <button class="msg-action-btn" onclick="ask('Give me an example of this topic')">💡 Example</button>
+      </div>` : ''}
+    </div>`;
+
+  wrap.appendChild(row);
+  scrollBottom();
+  return row;
+}
+
+function showTyping() {
+  hideWelcome();
+  const wrap = $('messages');
+  const row = document.createElement('div');
+  row.className = 'msg-row ai'; row.id = 'typingRow';
+  row.innerHTML = `
+    <div class="avatar">🤖</div>
+    <div class="msg-body">
+      <div class="msg-meta"><span style="font-weight:600;color:var(--text-dim)">AI Tutor</span><span>thinking…</span></div>
+      <div class="typing-bubble"><div class="td"></div><div class="td"></div><div class="td"></div></div>
+    </div>`;
+  wrap.appendChild(row);
+  scrollBottom();
+}
+
+function removeTyping() {
+  const el = $('typingRow'); if (el) el.remove();
+}
+
+function showError(msg) {
+  hideWelcome();
+  const wrap = $('messages');
+  const row = document.createElement('div');
+  row.className = 'msg-row ai';
+  row.innerHTML = `
+    <div class="avatar">⚠️</div>
+    <div class="msg-body">
+      <div class="msg-meta"><span style="font-weight:600;color:#f87171">Connection Error</span><span>${now()}</span></div>
+      <div class="err-card">
+        <div class="err-icon">🔌</div>
+        <div class="err-body">
+          <div class="err-title">Failed to reach the AI Agent</div>
+          <div>${msg}</div>
+          <div class="err-list">
+            <div class="err-row"><span class="err-check">✓</span>Serve via local server: <code style="font-size:11px;background:rgba(0,0,0,.3);padding:2px 6px;border-radius:5px">python -m http.server 8080</code></div>
+            <div class="err-row"><span class="err-check">✓</span>Workflow is published in n8n</div>
+            <div class="err-row"><span class="err-check">✓</span>CORS headers are set on Respond to Webhook</div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  wrap.appendChild(row);
+  scrollBottom();
+  setStatus(false);
+}
+
+function setStatus(online) {
+  const chip = $('liveStatus'), dot = $('liveDot'), txt = $('liveText');
+  if (online) {
+    chip.className = 'live-status'; dot.style.background='var(--mint)'; txt.textContent='Agent Online';
+  } else {
+    chip.className = 'live-status offline'; txt.textContent='Disconnected';
+  }
+}
+
+function copyMsg(btn) {
+  const bubble = btn.closest('.msg-body').querySelector('.bubble');
+  navigator.clipboard.writeText(bubble.innerText).then(() => {
+    btn.textContent = '✓ Copied!';
+    setTimeout(() => btn.innerHTML = '📋 Copy', 1800);
+  });
+}
+
+/* ──────────────────────────────────────────
+   SEND
+────────────────────────────────────────── */
+async function submit() {
+  if (busy) return;
+  const inp = $('userInput');
+  const text = inp.value.trim();
+  if (!text) return;
+
+  inp.value = ''; inp.style.height = 'auto';
+  $('charCount').textContent = '0 / 500';
+  busy = true; $('sendBtn').disabled = true;
+
+  appendMsg('user', text);
+  showTyping();
+
+  try {
+    const res = await fetch(WEBHOOK, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chatInput: text, sessionId }),
+    });
+
+    removeTyping();
+
+    if (!res.ok) throw new Error(`HTTP ${res.status} — ${res.statusText}`);
+
+    const data = await res.json();
+    setStatus(true);
+
+    const answer =
+      data?.output || data?.text || data?.message || data?.response ||
+      (Array.isArray(data) && (data[0]?.output || data[0]?.text)) ||
+      JSON.stringify(data);
+
+    appendMsg('ai', String(answer));
+
+  } catch(err) {
+    removeTyping();
+    showError(err.message || 'Could not connect. Open via localhost, not file://');
+  } finally {
+    busy = false; $('sendBtn').disabled = false;
+    $('userInput').focus();
+  }
+}
+
+function ask(text) {
+  $('userInput').value = text;
+  onInput($('userInput'));
+  submit();
+}
+
+/* ──────────────────────────────────────────
+   CLEAR / SESSION
+────────────────────────────────────────── */
+function clearChat() {
+  $('messages').innerHTML = '';
+  const w = document.createElement('div');
+  w.className = 'welcome-state'; w.id = 'welcomeState';
+  w.innerHTML = `
+    <div class="w-orb"><div class="w-orb-inner">🎓</div></div>
+    <div class="w-title">Ask Your <span>CBSE Tutor</span></div>
+    <div class="w-sub">I cover the complete Class 10 CBSE syllabus. Ask any question!</div>
+    <div class="suggestion-grid">
+      <div class="sug-card" onclick="ask('What is photosynthesis and write its equation?')"><div class="sug-emoji">🌱</div><div class="sug-subj">Science</div><div class="sug-q">Photosynthesis equation</div></div>
+      <div class="sug-card" onclick="ask('Explain Pythagoras theorem')"><div class="sug-emoji">📐</div><div class="sug-subj">Maths</div><div class="sug-q">Pythagoras theorem</div></div>
+      <div class="sug-card" onclick="ask('Causes of French Revolution')"><div class="sug-emoji">🏛️</div><div class="sug-subj">SST</div><div class="sug-q">French Revolution causes</div></div>
+      <div class="sug-card" onclick="ask('Water cycle explained')"><div class="sug-emoji">💧</div><div class="sug-subj">Science</div><div class="sug-q">The water cycle</div></div>
+      <div class="sug-card" onclick="ask('Compound interest formula')"><div class="sug-emoji">📊</div><div class="sug-subj">Maths</div><div class="sug-q">Compound interest</div></div>
+      <div class="sug-card" onclick="ask('Non-Cooperation movement India')"><div class="sug-emoji">🇮🇳</div><div class="sug-subj">History</div><div class="sug-q">Non-Cooperation Movement</div></div>
+    </div>`;
+  $('messages').appendChild(w);
+  setStatus(true);
+}
+
+function newSession() {
+  sessionId = 'cbse-' + Math.random().toString(36).slice(2,10);
+  clearChat();
+}
+
+/* ──────────────────────────────────────────
+   INIT: warn if file:// protocol
+────────────────────────────────────────── */
+window.addEventListener('load', () => {
+  if (location.protocol === 'file:') {
+    setStatus(false);
+    const wrap = $('messages');
+    const banner = document.createElement('div');
+    banner.className = 'msg-row ai';
+    banner.style.marginBottom = '0';
+    banner.innerHTML = `
+      <div class="avatar">⚠️</div>
+      <div class="msg-body">
+        <div class="msg-meta"><span style="font-weight:600;color:#fbbf24">Setup Required</span></div>
+        <div class="err-card" style="border-color:rgba(245,158,11,.3);background:rgba(245,158,11,.06);">
+          <div class="err-icon">📂</div>
+          <div class="err-body">
+            <div class="err-title" style="color:#fbbf24">Open via Local Server</div>
+            <div style="color:#fde68a">You're opening this from <code style="background:rgba(0,0,0,.3);padding:2px 5px;border-radius:4px;font-size:11px">file://</code> — browsers block external fetch calls from local files.</div>
+            <div class="err-list">
+              <div class="err-row"><span class="err-check">1.</span>Open a terminal in this file's folder</div>
+              <div class="err-row"><span class="err-check">2.</span><code style="background:rgba(0,0,0,.35);padding:3px 10px;border-radius:6px;font-size:11.5px;color:#a5b4fc">python -m http.server 8080</code></div>
+              <div class="err-row"><span class="err-check">3.</span>Go to <strong style="color:#a5b4fc">http://localhost:8080/class10_cbse_assistant.html</strong></div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    const welcome = $('welcomeState');
+    wrap.insertBefore(banner, welcome);
+  }
+});
+</script>
+</body>
+</html>
